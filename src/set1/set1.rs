@@ -10,4 +10,8 @@ pub fn solve() {
     println!();
     ch4::solve();
     println!();
+    ch5::solve();
+    println!();
+    ch6::solve();
+    println!();
 }

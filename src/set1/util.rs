@@ -1,7 +1,16 @@
-use std::ops::{BitXor};
+use std::ops::{BitXor, Deref};
 use std::cmp::{PartialEq};
 use std::iter;
 use std::fmt;
+
+pub fn hamming_distance (b1: &Blob, b2: &Blob) -> u32 {
+    let xored = b1^b2;
+    //count 1s in xored result
+    xored.data
+        .iter()
+        .map(|x| x.count_ones())
+        .sum()
+}
 
 const fn score_digraph(a:char, b:char) -> i64 {
     //punish bad characters
@@ -19,21 +28,37 @@ const fn score_digraph(a:char, b:char) -> i64 {
         }
     }
 }
-//single character frequency is much worse
-/*pub fn score_english_text (input: &String) -> i64 {
-    const FREQS: &[f64] = &[0.08167, 0.01492, 0.02782, 0.04253, 0.12702, 0.02228, 0.02015, 0.06094, 0.06966, 0.00153, 0.00772, 0.04025, 0.02406, 0.06749, 0.07507, 0.01929, 0.00095, 0.05987, 0.06327, 0.09056, 0.02758, 0.00978, 0.02360, 0.00150, 0.01974, 0.00074];
+//single character frequency is worse, but must be used when not decypering contugious chunks
+pub fn score_english_text (input: &String) -> i64 {
+const FREQS: &[f64; 58] = &[
+    //VIBE CODED NUMBERS
+    // 'A'..='Z' (Uppercase, based on word-initial corpus data)
+    0.00410, 0.00154, 0.00182, 0.00112, 0.00098, 0.00140, 0.00056, 0.00147, 
+    0.00256, 0.00018, 0.00030, 0.00084, 0.00133, 0.00081, 0.00266, 0.00151, 
+    0.00008, 0.00098, 0.00235, 0.00560, 0.00042, 0.00029, 0.00193, 0.00002, 
+    0.00027, 0.00002,
+
+    // ASCII Gap characters between 'Z' and 'a': '[', '\', ']', '^', '_', '`'
+    0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
+
+    // 'a'..='z' (Lowercase distribution across the total corpus)
+    0.07881, 0.01439, 0.02684, 0.04104, 0.12260, 0.02150, 0.01944, 0.05881, 
+    0.06723, 0.00147, 0.00745, 0.03884, 0.02322, 0.06513, 0.07244, 0.01861, 
+    0.00091, 0.05777, 0.06105, 0.08739, 0.02661, 0.00944, 0.02277, 0.00145, 
+    0.01905, 0.00071,
+];
 
     input.chars()
-        .map(|mut b| {b.make_ascii_lowercase();b}).
-        map(|c| {
-        if (c as u8) >= b'a' && (c as u8) <= b'z' {
-            (FREQS[((c as u8) - b'a') as usize]*1e6) as i64
-        } else {
-            -10
-        }})
+        .map(|c| {
+            match c as u8 {
+                b'A'..=b'z' => (FREQS[(c as u8-b'A') as usize]*1e6_f64) as i64,
+                b' ' => 150000, // space good :)
+                0..=127 => 0,
+                _ => -9999
+            }})
         .sum()
-}*/
-pub fn score_english_text (input: &String) -> i64 {
+}
+pub fn score_english_text_digraph (input: &String) -> i64 {
      //loop over all digraphs and calc value
     input
         .chars()
@@ -52,9 +77,28 @@ const fn b64_byt(input: usize) -> char {
     return MAPPING[input];
 }
 
+const fn byt_b64(c: char) -> Option<usize> {
+    match c {
+        'A'..='Z' => Some((c as usize) - ('A' as usize)),
+        'a'..='z' => Some((c as usize) - ('a' as usize) + 26),
+        '0'..='9' => Some((c as usize) - ('0' as usize) + 52),
+        '+' => Some(62),
+        '/' => Some(63),
+        _ => None,
+    }
+}
+
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub struct Blob {
     pub data: Vec<u8>,
+}
+
+impl Deref for Blob {
+    type Target = [u8];
+
+    fn deref(&self) -> &Self::Target {
+        &self.data
+    }
 }
 
 impl<'a, 'b> BitXor<&'b Blob> for &'a Blob {
@@ -66,11 +110,11 @@ impl<'a, 'b> BitXor<&'b Blob> for &'a Blob {
             return rhs ^ self;
         } else {
             let lhs_padded = iter::repeat_n(&0x00u8, rhs_len-lhs_len)
-                .chain(self.data.iter());
+                .chain(self.iter());
             Blob::new(lhs_padded
-                .zip(rhs.data.iter())
+                .zip(rhs.iter())
                 .map(|(a,b)| {a^b})
-                .collect())
+                .collect::<Vec<_>>())
         }
     }
 }
@@ -93,8 +137,8 @@ impl Blob {
     pub fn len(&self) -> usize {
         self.data.len()
     }
-    pub fn new(data: Vec<u8>) -> Self {
-        Self {data}
+    pub fn new(data: impl Into<Vec<u8>>) -> Self {
+        Self {data: data.into()}
     }            
     pub fn from_hex(hex: &str) -> Self {
         let mut startloc = 0;
@@ -112,7 +156,23 @@ impl Blob {
             write!(acc, "{:02x}", byte).unwrap();
             acc
         })
-}
+    }
+
+    pub fn from_b64(input: &str) -> Self {
+        let mut outdata = Vec::new();
+        let mut buffer: u32 = 0;
+        let mut bits_in_buffer: u8 = 0;
+
+        for val in input.chars().filter_map(byt_b64) {
+            buffer = (buffer << 6) | (val as u32);
+            bits_in_buffer += 6;
+            if bits_in_buffer >= 8 {
+                bits_in_buffer -= 8;
+                outdata.push((buffer >> bits_in_buffer) as u8);
+            }
+        }
+        Self::new(outdata)
+    }
     
     pub fn to_b64(&self) -> String {
         let raw = &self.data;
