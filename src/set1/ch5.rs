@@ -1,4 +1,4 @@
-use super::util::Blob;
+use crate::util::Blob;
 
 pub fn solve() {
     let work: String = String::from("Burning 'em, if you ain't quick and nimble

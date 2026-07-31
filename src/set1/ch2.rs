@@ -1,4 +1,4 @@
-use super::util::Blob;
+use crate::util::Blob;
 pub fn solve() {
     let input = Blob::from_hex("0x1c0111001f010100061a024b53535009181c");
     let key = Blob::from_hex("0x686974207468652062756c6c277320657965");

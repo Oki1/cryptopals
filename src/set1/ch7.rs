@@ -1,8 +1,8 @@
-use super::util::{Blob};
+use crate::util::{Blob};
 use std::fs;
 
 pub fn solve() {
-    let ciphertext;
+    let mut ciphertext;
     {
         const FILE_NAME: &str = "7.txt";
         let encrypted_b64: String = fs::read_to_string(FILE_NAME).expect("Opening or reading file failed!");
@@ -11,7 +11,8 @@ pub fn solve() {
 
     let key = Blob::new("YELLOW SUBMARINE");
 
-    let plaintext = ciphertext.decipher_AES_ECB(&key);
+    ciphertext.decrypt_aes_ecb_unpadded(&key);
+    let plaintext = ciphertext;
     let text = String::from_utf8(plaintext.data).unwrap();
 
 

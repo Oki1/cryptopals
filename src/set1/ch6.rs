@@ -1,4 +1,4 @@
-use super::util::{Blob, hamming_distance, score_english_text};
+use crate::util::{Blob, hamming_distance, score_english_text};
 use std::fs;
 
 

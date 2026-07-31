@@ -1,4 +1,4 @@
-use super::util::{Blob, score_english_text};
+use crate::util::{Blob, score_english_text};
 use std::fs;
 
 pub fn solve() {

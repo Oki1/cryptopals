@@ -88,6 +88,12 @@ const fn byt_b64(c: char) -> Option<usize> {
     }
 }
 
+pub fn raw_inplace_xor(a: &mut [u8], b: &[u8]) {
+    for i in 0..a.len() {
+        a[i]^=b[i];
+    }
+}
+
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
 #[repr(transparent)]
 pub struct Blob {
@@ -224,6 +230,20 @@ impl Blob {
         }
         rhs.data.truncate(llen);
         self ^ &rhs
+    }
+
+    pub fn pad_pkcs7(&mut self, block_size: usize) {
+        let size = self.len();
+        let to_pad = block_size - (size%block_size);
+        self.data.extend(iter::repeat_n(to_pad as u8, to_pad));
+        if to_pad == 0 {
+            self.data.extend(iter::repeat_n(block_size as u8, block_size));
+        }
+    }
+    
+    pub fn unpad_pkcs7(&mut self) {
+        let to_remove: usize= *self.last().unwrap() as usize;
+        self.data.truncate(self.len()-to_remove);        
     }
 }
 

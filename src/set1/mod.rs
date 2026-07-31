@@ -8,6 +8,4 @@ mod ch6;
 mod ch7;
 mod ch8;
 
-mod util;
-mod aes;
 pub use set1::*;
