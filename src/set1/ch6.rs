@@ -50,12 +50,16 @@ pub fn solve() {
         String::from_utf8_lossy(subcipher.repetition_xor(&key).data.as_slice()).to_string()
         }).max_by_key(score_english_text).unwrap()
     }).collect();
-    for i in 0..(subplain[0].len()) {
-        for plain in &subplain {
-            match plain.chars().nth(i) {
-                Some(c) => print!("{}",c),
-                _ =>()
-            }
-        }
-    }
+
+
+    
+    let result: String = (0..subplain[0].len())
+        .map(|i| {
+            subplain.iter()
+                .filter(|plain| plain.len() > i)
+                .fold(String::new(), |acc, plain| {
+                    format!("{}{}", acc, plain.chars().nth(i).unwrap())
+                })
+        }).collect();
+    println!("Ch6 decrypted text:\"{:?}...\"", result.chars().take(50).collect::<String>());
 }

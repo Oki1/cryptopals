@@ -2,16 +2,11 @@ use super::*;
 
 pub fn solve() {
     println!("--Set 1--");
-    ch1::solve();
-    println!();
-    ch2::solve();
-    println!();
-    ch3::solve();
-    println!();
-    ch4::solve();
-    println!();
-    ch5::solve();
-    println!();
-    ch6::solve();
-    println!();
+    let sols = [ch1::solve, ch2::solve, ch3::solve, ch4::solve, ch5::solve, ch6::solve, ch7::solve, ch8::solve];
+
+    for (i, sol) in sols.iter().enumerate() {
+        println!("");
+        println!("--Ch {}--", i+1);
+        sol();
+    }
 }

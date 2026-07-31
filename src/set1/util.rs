@@ -1,4 +1,4 @@
-use std::ops::{BitXor, Deref};
+use std::ops::{BitXor, Deref, DerefMut};
 use std::cmp::{PartialEq};
 use std::iter;
 use std::fmt;
@@ -89,15 +89,21 @@ const fn byt_b64(c: char) -> Option<usize> {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
+#[repr(transparent)]
 pub struct Blob {
     pub data: Vec<u8>,
 }
 
 impl Deref for Blob {
     type Target = [u8];
-
     fn deref(&self) -> &Self::Target {
         &self.data
+    }
+}
+
+impl DerefMut for Blob {
+    fn deref_mut(&mut self) -> &mut Self::Target {
+        &mut self.data
     }
 }
 
