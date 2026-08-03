@@ -15,11 +15,7 @@ pub fn solve() {
 
     // count the number of duplicate chunks
     for (i, cipher) in ciphertexts.iter().enumerate() {
-        let (blocks, _) = cipher.as_chunks::<16>();
-        let blocks_number:i32 = blocks.len() as i32;
-        let number_unique:i32 = HashSet::<[u8;16]>::from_iter(blocks.iter().cloned()).len() as i32;
-        let repeated: i32 = blocks_number-number_unique;
-        if repeated > 0 {
+        if cipher.is_ecb() {
             println!("Ciphertext {} seems to be AES ECB encrypted", i);
         }
     }
